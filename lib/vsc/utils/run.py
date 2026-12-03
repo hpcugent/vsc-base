@@ -542,9 +542,9 @@ class Run:
         """Cleanup current run"""
         self._killtasks(tasks=[self._process.pid])
         try:
-            os.waitpid(-1, os.WNOHANG)
-        except OSError:
-            pass
+            self._process.wait()
+        except OSError as err:
+            self.log.debug("stop_tasks: failed to wait for pid %s: %s", self._process.pid, err)
 
 
 class RunNoShell(Run):

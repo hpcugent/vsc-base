@@ -518,6 +518,13 @@ class FancyLoggerTest(TestCase):
         self.assertFalse(isinstance(logging.root, fancylogger.FancyLogger),
                          msg='logging.root is not a FancyLogger')
 
+        # The test runner may configure the stdlib root logger differently (e.g., DEBUG on CI, INFO locally),
+        # so pin the level this test relies on and restore everything afterwards.
+        # Jenkins failed all the time, while it passed locally, with different settings for the root logger,
+        # apparently.
+        self.addCleanup(setattr, sys, 'stderr', sys.stderr)
+        self.addCleanup(logging.root.setLevel, logging.root.level)
+
         stringfile = StringIO()
         sys.stderr = stringfile
         handler = fancylogger.logToScreen()
@@ -528,6 +535,8 @@ class FancyLoggerTest(TestCase):
                          msg='active handler for root fancylogger')
         self.assertEqual(logger.level, fancylogger.getLevelInt('DEBUG'), msg='debug level set')
 
+        # the stdlib root logger must not emit debug messages
+        logging.root.setLevel(logging.WARNING)  # the default for the root logger
         msg = 'this is my string'
         logging.debug(msg)
 
